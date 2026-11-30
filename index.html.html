@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REALS MOTORS CARZ</title>
+
+  <!-- Google / Amazon / Instagram style geometric sans typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#090C12',
+            surface: '#111622',
+            surfaceElev: '#171E2E',
+            line: '#222B3E',
+            ink: '#F8FAFC',
+            muted: '#94A3B8',
+            accent: '#3B82F6',
+            accentBright: '#60A5FA'
+          },
+          fontFamily: {
+            sans: ["'Google Sans'", "'Roboto'", '-apple-system', 'BlinkMacSystemFont', "'Segoe UI'", 'Helvetica', 'Arial', 'sans-serif'],
+            mono: ["'Roboto'", '-apple-system', 'BlinkMacSystemFont', "'Segoe UI'", 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --mx: 50vw;
+      --my: 30vh;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #090C12;
+      color: #F8FAFC;
+      font-family: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Smooth mouse-pointer-reactive ambient radial glow (no checked squares) */
+    #pointer-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        radial-gradient(620px circle at var(--mx) var(--my), rgba(59, 130, 246, 0.16), rgba(96, 165, 250, 0.05) 42%, transparent 72%);
+      transition: background 90ms linear;
+    }
+
+    #ambient-aura {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(900px circle at 82% 14%, rgba(37, 99, 235, 0.09), transparent 60%),
+        radial-gradient(700px circle at 15% 85%, rgba(14, 165, 233, 0.06), transparent 60%);
+    }
+
+    /* Page switch motion */
+    @keyframes pageEnter {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .page-enter {
+      animation: pageEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* High-impact sudden speed car skid & drift overlay animation on Owner Login */
+    #skid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: rgba(6, 9, 15, 0.92);
+      backdrop-filter: blur(8px);
+    }
+
+    #skid-overlay.active {
+      display: flex;
+      animation: skidBackdropFade 1.55s ease forwards;
+    }
+
+    @keyframes skidBackdropFade {
+      0% { opacity: 0; }
+      12% { opacity: 1; }
+      78% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Tyre skid mark streaks on asphalt line */
+    .skid-streak {
+      position: absolute;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.12) 25%, rgba(226, 232, 240, 0.55) 75%, rgba(96, 165, 250, 0.9) 100%);
+      filter: blur(0.4px);
+      transform-origin: right center;
+      opacity: 0;
+    }
+
+    #skid-overlay.active .skid-streak-top {
+      top: calc(50% + 26px);
+      left: 8%;
+      width: 66%;
+      animation: streakDraw 1.35s cubic-bezier(0.12, 0.88, 0.2, 1) forwards;
+    }
+
+    #skid-overlay.active .skid-streak-bot {
+      top: calc(50% + 36px);
+      left: 11%;
+      width: 63%;
+      animation: streakDraw 1.35s cubic-bezier(0.12, 0.88, 0.2, 1) forwards;
+    }
+
+    @keyframes streakDraw {
+      0% {
+        opacity: 0;
+        transform: scaleX(0.05) skewX(-18deg);
+      }
+      22% {
+        opacity: 1;
+        transform: scaleX(1) skewX(-14deg);
+      }
+      75% {
+        opacity: 0.85;
+        transform: scaleX(1.04) skewX(-6deg);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(1.1) skewX(0deg);
+      }
+    }
+
+    /* Sudden high-speed car skid & drift motion */
+    #skid-car-rig {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+    }
+
+    #skid-overlay.active #skid-car-rig {
+      animation: carSkidDrift 1.48s cubic-bezier(0.11, 0.9, 0.18, 1) forwards;
+    }
+
+    @keyframes carSkidDrift {
+      0% {
+        opacity: 0;
+        transform: translate3d(-115vw, 18px, 0) rotate(-11deg) scale(0.92);
+      }
+      38% {
+        opacity: 1;
+        transform: translate3d(28px, -4px, 0) rotate(6.5deg) scale(1.05);
+      }
+      58% {
+        opacity: 1;
+        transform: translate3d(-8px, 2px, 0) rotate(-3deg) scale(1.02);
+      }
+      76% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1);
+      }
+      92% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(18vw, 0px, 0) scale(1.04);
+      }
+    }
+
+    /* Speed motion lines behind skidding car */
+    .speed-line {
+      position: absolute;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.85), #ffffff);
+      opacity: 0;
+    }
+
+    #skid-overlay.active .speed-line {
+      animation: speedRush 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+    }
+
+    @keyframes speedRush {
+      0% {
+        opacity: 0;
+        transform: translateX(-40px) scaleX(0.3);
+      }
+      40% {
+        opacity: 0.95;
+        transform: translateX(0px) scaleX(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(90px) scaleX(1.3);
+      }
+    }
+
+    /* Print GST Invoice */
+    @media print {
+      body * { visibility: hidden; }
+      #invoice-print-box, #invoice-print-box * { visibility: visible; }
+      #invoice-print-box {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #090c12 !important;
+        padding: 28px !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="relative min-h-screen">
+
+  <!-- Ambient Glow Layers -->
+  <div id="ambient-aura" aria-hidden="true"></div>
+  <div id="pointer-glow" aria-hidden="true"></div>
+
+  <!-- Sudden Speed Car Skid Animation Overlay on Owner Login -->
+  <div id="skid-overlay" aria-hidden="true">
+    <div class="skid-streak skid-streak-top"></div>
+    <div class="skid-streak skid-streak-bot"></div>
+
+    <div class="speed-line w-48" style="top: calc(50% - 28px); left: 14%;"></div>
+    <div class="speed-line w-64" style="top: calc(50% - 6px); left: 8%;"></div>
+    <div class="speed-line w-40" style="top: calc(50% + 12px); left: 18%;"></div>
+
+    <div id="skid-car-rig">
+      <!-- Car + Wrench Logo Emblem in High-Speed Drift -->
+      <div class="w-44 h-24 rounded-2xl bg-surfaceElev/95 border border-accentBright/60 shadow-2xl shadow-accent/30 flex items-center justify-center px-4">
+        <svg viewBox="0 0 220 125" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M44 45L61 16C65 9.5 72 6 80 6H140C148 6 155 9.5 159 16L176 45C189 49 197 60 197 74V109C197 114.5 192.5 119 187 119H166C160.5 119 156 114.5 156 109V101H64V109C64 114.5 59.5 119 54 119H33C27.5 119 23 114.5 23 109V74C23 60 31 49 44 45Z" fill="#FFFFFF"/>
+          <path d="M68 18C70 15 74 13.5 78 13.5H142C146 13.5 150 15 152 18L165 42H55L68 18Z" fill="#090C12"/>
+          <path d="M62 63H158C162 56 169 52 177 52C187 52 195 60 195 70C195 80 187 88 177 88C169 88 162 84 158 77H62C58 84 51 88 43 88C33 88 25 80 25 70C25 60 33 52 43 52C51 52 58 56 62 63Z" fill="#090C12"/>
+          <path d="M24 63H39C41.5 63 43.5 65 43.5 67.5V72.5C43.5 75 41.5 77 39 77H24V63Z" fill="#FFFFFF"/>
+          <path d="M77 88H143L150 97H70L77 88Z" fill="#090C12"/>
+        </svg>
+      </div>
+      <div class="mt-3 px-4 py-1 rounded-full bg-accent text-white text-xs font-bold tracking-widest uppercase shadow-lg">
+        GOGULNAATH • COMMAND ACCESS
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notice -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
+
+  <!-- ==================== SEPARATE-PAGE TOP NAVIGATION ==================== -->
+  <header class="sticky top-0 z-30 bg-canvas/85 backdrop-blur-xl border-b border-line no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+
+      <!-- Brand Logo + Name -->
+      <button onclick="navigatePage('home')" class="flex items-center gap-3 text-left focus:outline-none">
+        <span class="w-10 h-9 rounded-lg bg-surfaceElev border border-line flex items-center justify-center p-1.5">
+          <svg viewBox="0 0 220 125" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="REALS MOTORS CARZ">
+            <path d="M44 45L61 16C65 9.5 72 6 80 6H140C148 6 155 9.5 159 16L176 45C189 49 197 60 197 74V109C197 114.5 192.5 119 187 119H166C160.5 119 156 114.5 156 109V101H64V109C64 114.5 59.5 119 54 119H33C27.5 119 23 114.5 23 109V74C23 60 31 49 44 45Z" fill="#FFFFFF"/>
+            <path d="M68 18C70 15 74 13.5 78 13.5H142C146 13.5 150 15 152 18L165 42H55L68 18Z" fill="#090C12"/>
+            <path d="M62 63H158C162 56 169 52 177 52C187 52 195 60 195 70C195 80 187 88 177 88C169 88 162 84 158 77H62C58 84 51 88 43 88C33 88 25 80 25 70C25 60 33 52 43 52C51 52 58 56 62 63Z" fill="#090C12"/>
+            <path d="M24 63H39C41.5 63 43.5 65 43.5 67.5V72.5C43.5 75 41.5 77 39 77H24V63Z" fill="#FFFFFF"/>
+            <path d="M77 88H143L150 97H70L77 88Z" fill="#090C12"/>
+          </svg>
+        </span>
+        <span class="font-bold text-sm sm:text-base tracking-tight text-ink">REALS MOTORS CARZ</span>
+      </button>
+
+      <!-- Page Switcher Tabs -->
+      <nav class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="navigatePage('home')" data-nav="home"
+          class="nav-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-surfaceElev text-ink border border-line">
+          Home
+        </button>
+        <button onclick="navigatePage('services')" data-nav="services"
+          class="nav-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-muted hover:text-ink">
+          Services &amp; Booking
+        </button>
+        <button id="nav-owner-btn" onclick="handleOwnerNavClick()" data-nav="owner"
+          class="nav-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-muted hover:text-ink flex items-center gap-1.5">
+          <i class="fa-solid fa-lock text-[11px] text-accentBright"></i>
+          <span>Owner</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: HOME ==================== -->
+  <section id="page-home" class="page-view page-enter relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-20">
+    <div class="max-w-3xl">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-line text-xs text-muted mb-6">
+        <span class="w-2 h-2 rounded-full bg-accentBright"></span>
+        Car Care Repair • Water Wash • Car Insurance
+      </div>
+
+      <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-ink leading-[1.08]">
+        REALS MOTORS CARZ
+      </h1>
+
+      <p class="mt-4 text-base sm:text-lg text-muted max-w-xl">
+        Care repair, foam water wash, motor insurance, billing, and labour command.
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3.5">
+        <button onclick="navigatePage('services')"
+          class="px-6 py-3 rounded-xl bg-accent hover:bg-accentBright text-white font-medium text-sm transition shadow-lg shadow-accent/25 flex items-center gap-2">
+          <span>Services &amp; Booking</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+
+        <button onclick="navigatePage('owner')"
+          class="px-6 py-3 rounded-xl bg-surface hover:bg-surfaceElev text-ink border border-line font-medium text-sm transition flex items-center gap-2">
+          <i class="fa-solid fa-gauge-high text-accentBright text-xs"></i>
+          <span>Owner Login</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact 3-Card Page Entry Strip -->
+    <div class="grid sm:grid-cols-3 gap-4 mt-14">
+      <button onclick="navigatePage('services')" class="p-5 rounded-2xl bg-surface/90 hover:bg-surfaceElev border border-line text-left transition group">
+        <i class="fa-solid fa-screwdriver-wrench text-accentBright text-lg"></i>
+        <h2 class="mt-3 font-bold text-base text-ink flex items-center justify-between">
+          <span>Car Care Repair</span>
+          <i class="fa-solid fa-arrow-right text-xs text-muted group-hover:text-ink transition"></i>
+        </h2>
+        <p class="mt-1 text-xs text-muted">Diagnostics, service &amp; bay booking.</p>
+      </button>
+
+      <button onclick="navigatePage('services')" class="p-5 rounded-2xl bg-surface/90 hover:bg-surfaceElev border border-line text-left transition group">
+        <i class="fa-solid fa-droplet text-accentBright text-lg"></i>
+        <h2 class="mt-3 font-bold text-base text-ink flex items-center justify-between">
+          <span>Water Wash</span>
+          <i class="fa-solid fa-arrow-right text-xs text-muted group-hover:text-ink transition"></i>
+        </h2>
+        <p class="mt-1 text-xs text-muted">Foam wash &amp; underbody clean.</p>
+      </button>
+
+      <button onclick="navigatePage('services')" class="p-5 rounded-2xl bg-surface/90 hover:bg-surfaceElev border border-line text-left transition group">
+        <i class="fa-solid fa-shield-halved text-accentBright text-lg"></i>
+        <h2 class="mt-3 font-bold text-base text-ink flex items-center justify-between">
+          <span>Car Insurance</span>
+          <i class="fa-solid fa-arrow-right text-xs text-muted group-hover:text-ink transition"></i>
+        </h2>
+        <p class="mt-1 text-xs text-muted">Policies, renewals &amp; claims.</p>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 2: SERVICES & BOOKING ==================== -->
+  <section id="page-services" class="page-view hidden relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-20">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Services &amp; Bay Booking</h1>
+      </div>
+
+      <!-- Vehicle Tier Selector -->
+      <div class="inline-flex p-1 rounded-xl bg-surface border border-line" id="tier-selector">
+        <button onclick="selectTier('hatchback')" data-tier="hatchback"
+          class="tier-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-accent text-white transition">
+          Hatchback
+        </button>
+        <button onclick="selectTier('sedan')" data-tier="sedan"
+          class="tier-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-ink transition">
+          Sedan
+        </button>
+        <button onclick="selectTier('suv')" data-tier="suv"
+          class="tier-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-ink transition">
+          SUV
+        </button>
+        <button onclick="selectTier('ev')" data-tier="ev"
+          class="tier-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-ink transition">
+          EV
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 Service Cards -->
+    <div id="service-cards-row" class="grid md:grid-cols-3 gap-4 mb-10"></div>
+
+    <!-- Booking + Live Job ID Lookup -->
+    <div class="grid lg:grid-cols-12 gap-6">
+      <!-- Bay Booking Form -->
+      <div class="lg:col-span-7 p-6 rounded-2xl bg-surface border border-line">
+        <h2 class="text-lg font-bold text-ink mb-4">Book Bay</h2>
+        <form onsubmit="createBooking(event)" class="grid sm:grid-cols-2 gap-3.5">
+          <input type="text" id="b-name" required placeholder="Customer Name"
+            class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink focus:border-accent focus:outline-none" />
+          <input type="tel" id="b-phone" required placeholder="Phone (+91)"
+            class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink tabular-num focus:border-accent focus:outline-none" />
+          <input type="text" id="b-car" required placeholder="Car Model"
+            class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink focus:border-accent focus:outline-none" />
+          <input type="text" id="b-reg" required placeholder="Reg No (TN-01-AB-1234)"
+            class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink uppercase tabular-num focus:border-accent focus:outline-none" />
+          <select id="b-service"
+            class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink focus:border-accent focus:outline-none">
+            <option value="Car Care Repair">Car Care Repair</option>
+            <option value="Water Wash">Water Wash</option>
+            <option value="Car Insurance">Car Insurance</option>
+          </select>
+          <input type="date" id="b-date" required
+            class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink tabular-num focus:border-accent focus:outline-none" />
+          <button type="submit"
+            class="sm:col-span-2 py-3 rounded-xl bg-accent hover:bg-accentBright text-white font-medium text-sm transition">
+            Generate Job Card
+          </button>
+        </form>
+
+        <div id="booking-confirm-box" class="hidden mt-4 p-3.5 rounded-xl bg-canvas border border-accent/50 flex items-center justify-between">
+          <span class="text-xs text-muted">Job ID: <strong id="booking-id-val" class="text-accentBright tabular-num"></strong></span>
+          <button onclick="copyBookingId()" class="px-3 py-1 rounded-lg bg-surfaceElev text-xs font-medium text-ink hover:bg-accent hover:text-white transition">
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- Job Card Status Lookup -->
+      <div class="lg:col-span-5 p-6 rounded-2xl bg-surface border border-line flex flex-col justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-ink mb-4">Job Status</h2>
+          <div class="flex gap-2 mb-4">
+            <input type="text" id="status-input" value="RMC-101" placeholder="RMC-101 or Reg No"
+              class="flex-1 px-3.5 py-2 rounded-xl bg-canvas border border-line text-sm text-ink uppercase tabular-num focus:border-accent focus:outline-none" />
+            <button onclick="lookupJobStatus()" class="px-4 py-2 rounded-xl bg-surfaceElev hover:bg-accent text-xs font-medium text-ink hover:text-white border border-line transition">
+              Check
+            </button>
+          </div>
+          <div id="status-result" class="p-4 rounded-xl bg-canvas border border-line text-xs space-y-2"></div>
+        </div>
+        <div class="flex gap-2 mt-4 pt-3 border-t border-line text-xs">
+          <button onclick="quickStatus('RMC-101')" class="px-2.5 py-1 rounded bg-surfaceElev text-muted hover:text-ink tabular-num">RMC-101</button>
+          <button onclick="quickStatus('RMC-102')" class="px-2.5 py-1 rounded bg-surfaceElev text-muted hover:text-ink tabular-num">RMC-102</button>
+          <button onclick="quickStatus('RMC-103')" class="px-2.5 py-1 rounded bg-surfaceElev text-muted hover:text-ink tabular-num">RMC-103</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 3A: OWNER LOGIN ==================== -->
+  <section id="page-owner-login" class="page-view hidden relative z-10 max-w-md mx-auto px-4 pt-16 pb-20">
+    <div class="p-7 rounded-2xl bg-surface border border-line shadow-2xl">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accentBright">
+          <i class="fa-solid fa-lock text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-ink">Owner Login</h1>
+          <p class="text-xs text-muted">REALS MOTORS CARZ</p>
+        </div>
+      </div>
+
+      <form onsubmit="submitOwnerLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1.5">Username</label>
+          <input type="text" id="owner-user" required autocomplete="off" placeholder="Username"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1.5">Password</label>
+          <input type="password" id="owner-pass" required placeholder="Password"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm text-ink focus:border-accent focus:outline-none" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400">Invalid credentials.</p>
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-accent hover:bg-accentBright text-white font-medium text-sm transition shadow-lg shadow-accent/25">
+          Enter Portal
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 3B: OWNER PORTAL (SEPARATE SUB-VIEWS) ==================== -->
+  <section id="page-owner-portal" class="page-view hidden relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20">
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-line">
+      <div>
+        <span class="text-xs font-medium text-accentBright uppercase tracking-wider">GOGULNAATH</span>
+        <h1 class="text-2xl sm:text-3xl font-bold text-ink">Owner Portal</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="resetDemo()" class="px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceElev border border-line text-xs font-medium text-muted hover:text-ink transition">
+          Reset
+        </button>
+        <button onclick="logoutOwnerPortal()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 transition">
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div id="owner-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6"></div>
+
+    <!-- Separate Sub-Page Switcher Inside Owner Portal -->
+    <div class="flex flex-wrap gap-2 mb-6">
+      <button onclick="switchOwnerSubpage('bays')" data-osub="bays"
+        class="osub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-accent text-white transition">
+        Repair &amp; Insurance Bays
+      </button>
+      <button onclick="switchOwnerSubpage('billing')" data-osub="billing"
+        class="osub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-surface text-muted hover:text-ink border border-line transition">
+        Billing System
+      </button>
+      <button onclick="switchOwnerSubpage('labour')" data-osub="labour"
+        class="osub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-surface text-muted hover:text-ink border border-line transition">
+        Labour &amp; Time In / Out
+      </button>
+    </div>
+
+    <!-- SUB-PAGE 1: REPAIR, WASH & INSURANCE BAYS -->
+    <div id="osub-bays" class="osub-view space-y-6">
+      <div class="p-5 rounded-2xl bg-surface border border-line">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base font-bold text-ink">Active Jobs</h2>
+          <button onclick="toggleNewJobRow()" class="px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accentBright text-xs font-medium text-white transition">
+            + Job
+          </button>
+        </div>
+
+        <form id="new-job-row" onsubmit="addOwnerJob(event)" class="hidden mb-4 p-3.5 rounded-xl bg-canvas border border-line grid sm:grid-cols-5 gap-2.5">
+          <input type="text" id="nj-name" required placeholder="Customer" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink" />
+          <input type="text" id="nj-car" required placeholder="Car Model" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink" />
+          <input type="text" id="nj-reg" required placeholder="Reg No" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink uppercase tabular-num" />
+          <select id="nj-srv" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink">
+            <option value="Car Care Repair">Car Care Repair</option>
+            <option value="Water Wash">Water Wash</option>
+            <option value="Car Insurance">Car Insurance</option>
+          </select>
+          <button type="submit" class="px-3 py-2 rounded-lg bg-accent text-white text-xs font-medium">Save</button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-line text-muted text-xs">
+                <th class="py-2.5 px-3">ID</th>
+                <th class="py-2.5 px-3">Vehicle</th>
+                <th class="py-2.5 px-3">Service</th>
+                <th class="py-2.5 px-3">Stage</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="owner-jobs-body" class="divide-y divide-line"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Car Insurance Policies -->
+      <div class="p-5 rounded-2xl bg-surface border border-line">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base font-bold text-ink">Car Insurance</h2>
+          <button onclick="toggleNewPolicyRow()" class="px-3.5 py-1.5 rounded-lg bg-surfaceElev hover:bg-accent border border-line text-xs font-medium text-ink hover:text-white transition">
+            + Policy
+          </button>
+        </div>
+
+        <form id="new-policy-row" onsubmit="addPolicyRecord(event)" class="hidden mb-4 p-3.5 rounded-xl bg-canvas border border-line grid sm:grid-cols-4 gap-2.5">
+          <input type="text" id="np-owner" required placeholder="Holder Name" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink" />
+          <input type="text" id="np-veh" required placeholder="Car & Reg" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink uppercase tabular-num" />
+          <input type="number" id="np-prem" required placeholder="Premium ₹" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink tabular-num" />
+          <button type="submit" class="px-3 py-2 rounded-lg bg-accent text-white text-xs font-medium">Add Policy</button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-line text-muted text-xs">
+                <th class="py-2.5 px-3">Policy</th>
+                <th class="py-2.5 px-3">Holder &amp; Car</th>
+                <th class="py-2.5 px-3">Premium</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Update</th>
+              </tr>
+            </thead>
+            <tbody id="owner-policies-body" class="divide-y divide-line"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-PAGE 2: CUSTOMER BILLING SYSTEM -->
+    <div id="osub-billing" class="osub-view hidden grid lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 p-5 rounded-2xl bg-surface border border-line space-y-3.5">
+        <h2 class="text-base font-bold text-ink">Customer Billing</h2>
+        <select id="inv-job-pick" onchange="fillBillFromJob()"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-xs text-ink">
+        </select>
+        <input type="text" id="inv-cust" placeholder="Customer Name"
+          class="w-full px-3.5 py-2 rounded-xl bg-canvas border border-line text-xs text-ink" />
+        <input type="text" id="inv-veh" placeholder="Vehicle / Reg No"
+          class="w-full px-3.5 py-2 rounded-xl bg-canvas border border-line text-xs text-ink uppercase tabular-num" />
+
+        <div class="space-y-2" id="inv-items-list"></div>
+        <button type="button" onclick="addInvItemRow()" class="text-xs font-medium text-accentBright hover:underline">
+          + Line Item
+        </button>
+
+        <div class="p-3.5 rounded-xl bg-canvas border border-line text-xs space-y-1.5 tabular-num">
+          <div class="flex justify-between text-muted">
+            <span>Subtotal</span>
+            <span id="inv-sub-val">₹0</span>
+          </div>
+          <div class="flex justify-between text-muted">
+            <span>GST (18%)</span>
+            <span id="inv-gst-val">₹0</span>
+          </div>
+          <div class="flex justify-between text-sm font-bold text-ink pt-1.5 border-t border-line">
+            <span>Total</span>
+            <span id="inv-tot-val" class="text-accentBright">₹0</span>
+          </div>
+        </div>
+
+        <button onclick="issueCustomerBill()" class="w-full py-2.5 rounded-xl bg-accent hover:bg-accentBright text-white text-xs font-medium transition">
+          Issue &amp; Print Bill
+        </button>
+      </div>
+
+      <div class="lg:col-span-7 p-5 rounded-2xl bg-surface border border-line">
+        <h2 class="text-base font-bold text-ink mb-4">Bills</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-line text-muted text-xs">
+                <th class="py-2.5 px-3">Bill #</th>
+                <th class="py-2.5 px-3">Customer</th>
+                <th class="py-2.5 px-3">Amount</th>
+                <th class="py-2.5 px-3 text-right">Print</th>
+              </tr>
+            </thead>
+            <tbody id="owner-bills-body" class="divide-y divide-line"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-PAGE 3: LABOUR MANAGEMENT & TIME IN / OUT -->
+    <div id="osub-labour" class="osub-view hidden p-5 rounded-2xl bg-surface border border-line">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold text-ink">Labour &amp; Time In / Out</h2>
+        <button onclick="toggleNewStaffRow()" class="px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accentBright text-xs font-medium text-white transition">
+          + Staff
+        </button>
+      </div>
+
+      <form id="new-staff-row" onsubmit="addStaffMember(event)" class="hidden mb-4 p-3.5 rounded-xl bg-canvas border border-line grid sm:grid-cols-4 gap-2.5">
+        <input type="text" id="ns-name" required placeholder="Staff Name" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink" />
+        <input type="text" id="ns-role" required placeholder="Role" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink" />
+        <input type="number" id="ns-wage" required placeholder="Daily Pay ₹" class="px-3 py-2 rounded-lg bg-surface border border-line text-xs text-ink tabular-num" />
+        <button type="submit" class="px-3 py-2 rounded-lg bg-accent text-white text-xs font-medium">Clock In</button>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-line text-muted text-xs">
+              <th class="py-2.5 px-3">Staff</th>
+              <th class="py-2.5 px-3">Role</th>
+              <th class="py-2.5 px-3">Time In</th>
+              <th class="py-2.5 px-3">Time Out</th>
+              <th class="py-2.5 px-3">Pay</th>
+              <th class="py-2.5 px-3 text-right">Punch</th>
+            </tr>
+          </thead>
+          <tbody id="owner-staff-body" class="divide-y divide-line"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Printable Invoice Modal -->
+  <div id="bill-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div id="invoice-print-box"></div>
+      <div class="mt-5 pt-3 border-t border-slate-200 flex justify-end gap-2.5 no-print">
+        <button onclick="closeBillModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">Close</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-medium">Print</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Pointer-reactive ambient glow across viewport
+    window.addEventListener('pointermove', (e) => {
+      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+    }, { passive: true });
+
+    const TIER_MULT = { hatchback: 1, sedan: 1.25, suv: 1.5, ev: 1.35 };
+    const SERVICES = [
+      { key: 'Car Care Repair', title: 'Car Care Repair', base: 4499, icon: 'fa-screwdriver-wrench', tag: 'Diagnostics & Repair' },
+      { key: 'Water Wash', title: 'Water Wash', base: 899, icon: 'fa-droplet', tag: 'Foam & Underbody' },
+      { key: 'Car Insurance', title: 'Car Insurance', base: 6999, icon: 'fa-shield-halved', tag: 'Policy & Claims' }
+    ];
+
+    const STAGE_NAMES = ['Check-In', 'Inspection', 'In Bay', 'Wash & QC', 'Ready'];
+
+    const DEFAULT_JOBS = [
+      { id: 'RMC-101', customer: 'Aravind S.', phone: '+91 98401 44510', car: 'Hyundai Creta', reg: 'TN-01-BX-9001', service: 'Car Care Repair', stage: 3, amount: 5620 },
+      { id: 'RMC-102', customer: 'Meenakshi K.', phone: '+91 98842 22890', car: 'Honda City', reg: 'TN-07-CQ-4412', service: 'Water Wash', stage: 4, amount: 1120 },
+      { id: 'RMC-103', customer: 'Prashanth R.', phone: '+91 99400 71822', car: 'BMW 330Li', reg: 'TN-09-CR-7721', service: 'Car Insurance', stage: 5, amount: 18500 }
+    ];
+
+    const DEFAULT_STAFF = [
+      { id: 'ST-01', name: 'Karthik S.', role: 'Repair Tech', timeIn: '09:00 AM', timeOut: '--:--', active: true, wage: 1400 },
+      { id: 'ST-02', name: 'Arun K.', role: 'Wash Tech', timeIn: '09:15 AM', timeOut: '--:--', active: true, wage: 1100 },
+      { id: 'ST-03', name: 'Vignesh R.', role: 'Insurance Desk', timeIn: '09:10 AM', timeOut: '06:00 PM', active: false, wage: 1300 }
+    ];
+
+    const DEFAULT_BILLS = [
+      { billNo: 'BILL-201', customer: 'Prashanth R.', vehicle: 'BMW 330Li (TN-09-CR-7721)', items: [{ desc: 'Car Insurance Service', amt: 15678 }], sub: 15678, gst: 2822, total: 18500 }
+    ];
+
+    const DEFAULT_POLICIES = [
+      { polNo: 'POL-8841', holder: 'Prashanth R.', vehicle: 'BMW 330Li (TN-09-CR-7721)', premium: 42500, status: 'CLAIM' },
+      { polNo: 'POL-5529', holder: 'Aravind S.', vehicle: 'Hyundai Creta (TN-01-BX-9001)', premium: 16800, status: 'ACTIVE' },
+      { polNo: 'POL-3390', holder: 'Deepak N.', vehicle: 'Nexon EV (TN-02-EV-1190)', premium: 19200, status: 'RENEWAL' }
+    ];
+
+    let activeTier = 'hatchback';
+    let ownerAuthed = false;
+    let jobs = [];
+    let staff = [];
+    let bills = [];
+    let policies = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setDefaultDate();
+      renderServices();
+      lookupJobStatus();
+      navigatePage('home');
+    });
+
+    function loadData() {
+      jobs = JSON.parse(localStorage.getItem('rmc_min_jobs')) || structuredClone(DEFAULT_JOBS);
+      staff = JSON.parse(localStorage.getItem('rmc_min_staff')) || structuredClone(DEFAULT_STAFF);
+      bills = JSON.parse(localStorage.getItem('rmc_min_bills')) || structuredClone(DEFAULT_BILLS);
+      policies = JSON.parse(localStorage.getItem('rmc_min_policies')) || structuredClone(DEFAULT_POLICIES);
+      persistData();
+    }
+
+    function persistData() {
+      localStorage.setItem('rmc_min_jobs', JSON.stringify(jobs));
+      localStorage.setItem('rmc_min_staff', JSON.stringify(staff));
+      localStorage.setItem('rmc_min_bills', JSON.stringify(bills));
+      localStorage.setItem('rmc_min_policies', JSON.stringify(policies));
+    }
+
+    function resetDemo() {
+      jobs = structuredClone(DEFAULT_JOBS);
+      staff = structuredClone(DEFAULT_STAFF);
+      bills = structuredClone(DEFAULT_BILLS);
+      policies = structuredClone(DEFAULT_POLICIES);
+      persistData();
+      renderOwnerPortal();
+      lookupJobStatus();
+      toast('Reset complete.');
+    }
+
+    function inr(n) {
+      return '₹' + Math.round(n).toLocaleString('en-IN');
+    }
+
+    // Separate page navigation
+    function navigatePage(page) {
+      document.querySelectorAll('.page-view').forEach((el) => {
+        el.classList.add('hidden');
+        el.classList.remove('page-enter');
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.classList.remove('bg-surfaceElev', 'text-ink', 'border', 'border-line');
+        btn.classList.add('text-muted');
+      });
+
+      let targetId = 'page-home';
+      let activeNav = 'home';
+
+      if (page === 'services') {
+        targetId = 'page-services';
+        activeNav = 'services';
+        renderServices();
+        lookupJobStatus();
+      } else if (page === 'owner') {
+        activeNav = 'owner';
+        targetId = ownerAuthed ? 'page-owner-portal' : 'page-owner-login';
+        if (ownerAuthed) renderOwnerPortal();
+      }
+
+      const targetEl = document.getElementById(targetId);
+      targetEl.classList.remove('hidden');
+      void targetEl.offsetWidth;
+      targetEl.classList.add('page-enter');
+
+      const navBtn = document.querySelector(`.nav-tab[data-nav="${activeNav}"]`);
+      if (navBtn) {
+        navBtn.classList.remove('text-muted');
+        navBtn.classList.add('bg-surfaceElev', 'text-ink', 'border', 'border-line');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleOwnerNavClick() {
+      navigatePage('owner');
+    }
+
+    // Services & Tier Pricing
+    function selectTier(tier) {
+      activeTier = tier;
+      document.querySelectorAll('.tier-btn').forEach((b) => {
+        if (b.dataset.tier === tier) {
+          b.className = 'tier-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-accent text-white transition';
+        } else {
+          b.className = 'tier-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-ink transition';
+        }
+      });
+      renderServices();
+    }
+
+    function renderServices() {
+      const m = TIER_MULT[activeTier] || 1;
+      const box = document.getElementById('service-cards-row');
+      box.innerHTML = SERVICES.map((s) => {
+        const price = Math.round((s.base * m) / 10) * 10;
+        return `
+          <div class="p-5 rounded-2xl bg-surface border border-line flex items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 text-accentBright text-sm font-medium">
+                <i class="fa-solid ${s.icon}"></i>
+                <span>${s.tag}</span>
+              </div>
+              <h3 class="mt-1.5 text-lg font-bold text-ink">${s.title}</h3>
+              <p class="mt-1 text-xl font-bold text-ink tabular-num">${inr(price)}</p>
+            </div>
+            <button onclick="pickServiceForBooking('${s.key}')"
+              class="px-4 py-2.5 rounded-xl bg-surfaceElev hover:bg-accent border border-line text-xs font-medium text-ink hover:text-white transition">
+              Book
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pickServiceForBooking(key) {
+      document.getElementById('b-service').value = key;
+      toast(`${key} selected.`);
+    }
+
+    function setDefaultDate() {
+      const el = document.getElementById('b-date');
+      if (el) el.value = new Date().toISOString().split('T')[0];
+    }
+
+    function createBooking(e) {
+      e.preventDefault();
+      const sKey = document.getElementById('b-service').value;
+      const srv = SERVICES.find((x) => x.key === sKey) || SERVICES[0];
+      const amount = Math.round((srv.base * (TIER_MULT[activeTier] || 1)) / 10) * 10;
+      const id = `RMC-${Math.floor(104 + Math.random() * 890)}`;
+
+      jobs.unshift({
+        id,
+        customer: document.getElementById('b-name').value.trim(),
+        phone: document.getElementById('b-phone').value.trim(),
+        car: document.getElementById('b-car').value.trim(),
+        reg: document.getElementById('b-reg').value.trim().toUpperCase(),
+        service: sKey,
+        stage: 1,
+        amount
+      });
+      persistData();
+
+      document.getElementById('booking-id-val').textContent = id;
+      document.getElementById('booking-confirm-box').classList.remove('hidden');
+      document.getElementById('status-input').value = id;
+      lookupJobStatus();
+      e.target.reset();
+      setDefaultDate();
+      toast(`Booked ${id}`);
+    }
+
+    function copyBookingId() {
+      const val = document.getElementById('booking-id-val').textContent;
+      const t = document.createElement('input');
+      t.value = val;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand('copy');
+      document.body.removeChild(t);
+      toast(`Copied ${val}`);
+    }
+
+    function quickStatus(id) {
+      document.getElementById('status-input').value = id;
+      lookupJobStatus();
+    }
+
+    function lookupJobStatus() {
+      const q = document.getElementById('status-input').value.trim().toUpperCase();
+      const out = document.getElementById('status-result');
+      const job = jobs.find((j) => j.id === q || j.reg === q);
+
+      if (!job) {
+        out.innerHTML = `<span class="text-muted">Not found.</span>`;
+        return;
+      }
+
+      const pct = job.stage * 20;
+      out.innerHTML = `
+        <div class="flex items-center justify-between">
+          <strong class="text-ink tabular-num">${job.id} • ${job.reg}</strong>
+          <span class="text-accentBright font-medium tabular-num">${pct}%</span>
+        </div>
+        <div class="text-muted">${job.car} — ${job.service}</div>
+        <div class="w-full h-1.5 rounded-full bg-surfaceElev overflow-hidden">
+          <div class="h-full bg-accent transition-all duration-300" style="width:${pct}%"></div>
+        </div>
+        <div class="text-ink font-medium">${STAGE_NAMES[job.stage - 1]} (${inr(job.amount)})</div>
+      `;
+    }
+
+    // Owner Login + Sudden Speed Car Skid Animation
+    function submitOwnerLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('owner-user').value.trim();
+      const p = document.getElementById('owner-pass').value.trim();
+
+      if (u === 'GOGULNAATH' && p === 'SEKAR') {
+        document.getElementById('login-error').classList.add('hidden');
+        document.getElementById('owner-user').value = '';
+        document.getElementById('owner-pass').value = '';
+        ownerAuthed = true;
+        triggerSpeedCarSkid(() => {
+          navigatePage('owner');
+        });
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    }
+
+    function triggerSpeedCarSkid(onDone) {
+      const overlay = document.getElementById('skid-overlay');
+      overlay.classList.remove('active');
+      void overlay.offsetWidth;
+      overlay.classList.add('active');
+
+      setTimeout(() => {
+        if (typeof onDone === 'function') onDone();
+      }, 650);
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+      }, 1580);
+    }
+
+    function logoutOwnerPortal() {
+      ownerAuthed = false;
+      navigatePage('home');
+      toast('Logged out.');
+    }
+
+    // Owner Portal Sub-views
+    function switchOwnerSubpage(sub) {
+      document.querySelectorAll('.osub-view').forEach((v) => v.classList.add('hidden'));
+      document.getElementById(`osub-${sub}`).classList.remove('hidden');
+
+      document.querySelectorAll('.osub-btn').forEach((b) => {
+        if (b.dataset.osub === sub) {
+          b.className = 'osub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-accent text-white transition';
+        } else {
+          b.className = 'osub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-surface text-muted hover:text-ink border border-line transition';
+        }
+      });
+    }
+
+    function renderOwnerPortal() {
+      const activeJobs = jobs.filter((j) => j.stage < 5).length;
+      const revenue = bills.reduce((sum, b) => sum + b.total, 0);
+      const onDuty = staff.filter((s) => s.active).length;
+
+      document.getElementById('owner-kpis').innerHTML = `
+        <div class="p-4 rounded-2xl bg-surface border border-line">
+          <div class="text-xs text-muted">Active Bays</div>
+          <div class="mt-1 text-2xl font-bold text-ink tabular-num">${activeJobs}</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-surface border border-line">
+          <div class="text-xs text-muted">Billed</div>
+          <div class="mt-1 text-2xl font-bold text-ink tabular-num">${inr(revenue)}</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-surface border border-line">
+          <div class="text-xs text-muted">Staff In</div>
+          <div class="mt-1 text-2xl font-bold text-accentBright tabular-num">${onDuty}/${staff.length}</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-surface border border-line">
+          <div class="text-xs text-muted">Policies</div>
+          <div class="mt-1 text-2xl font-bold text-ink tabular-num">${policies.length}</div>
+        </div>
+      `;
+
+      renderOwnerJobs();
+      renderOwnerPolicies();
+      initOwnerBilling();
+      renderOwnerStaff();
+    }
+
+    function toggleNewJobRow() {
+      document.getElementById('new-job-row').classList.toggle('hidden');
+    }
+
+    function addOwnerJob(e) {
+      e.preventDefault();
+      const id = `RMC-${Math.floor(200 + Math.random() * 790)}`;
+      jobs.unshift({
+        id,
+        customer: document.getElementById('nj-name').value.trim(),
+        phone: '-',
+        car: document.getElementById('nj-car').value.trim(),
+        reg: document.getElementById('nj-reg').value.trim().toUpperCase(),
+        service: document.getElementById('nj-srv').value,
+        stage: 1,
+        amount: 2500
+      });
+      persistData();
+      e.target.reset();
+      toggleNewJobRow();
+      renderOwnerPortal();
+      toast(`Added ${id}`);
+    }
+
+    function renderOwnerJobs() {
+      document.getElementById('owner-jobs-body').innerHTML = jobs.map((j) => `
+        <tr>
+          <td class="py-3 px-3 font-medium text-accentBright tabular-num">${j.id}</td>
+          <td class="py-3 px-3 text-ink">${j.car} <span class="text-xs text-muted tabular-num">(${j.reg})</span></td>
+          <td class="py-3 px-3 text-muted">${j.service}</td>
+          <td class="py-3 px-3 text-ink tabular-num">${j.stage}/5 • ${STAGE_NAMES[j.stage - 1]}</td>
+          <td class="py-3 px-3 text-right">
+            ${j.stage < 5
+              ? `<button onclick="stepJob('${j.id}')" class="px-3 py-1 rounded-lg bg-accent hover:bg-accentBright text-white text-xs font-medium">Next</button>`
+              : `<button onclick="billFromJob('${j.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium">Bill</button>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function stepJob(id) {
+      const j = jobs.find((x) => x.id === id);
+      if (j && j.stage < 5) {
+        j.stage += 1;
+        persistData();
+        renderOwnerPortal();
+        lookupJobStatus();
+        toast(`${id} → ${STAGE_NAMES[j.stage - 1]}`);
+      }
+    }
+
+    // Insurance
+    function toggleNewPolicyRow() {
+      document.getElementById('new-policy-row').classList.toggle('hidden');
+    }
+
+    function addPolicyRecord(e) {
+      e.preventDefault();
+      policies.unshift({
+        polNo: `POL-${Math.floor(1000 + Math.random() * 8999)}`,
+        holder: document.getElementById('np-owner').value.trim(),
+        vehicle: document.getElementById('np-veh').value.trim().toUpperCase(),
+        premium: parseInt(document.getElementById('np-prem').value, 10) || 12000,
+        status: 'ACTIVE'
+      });
+      persistData();
+      e.target.reset();
+      toggleNewPolicyRow();
+      renderOwnerPortal();
+      toast('Policy saved.');
+    }
+
+    function cyclePolicy(polNo) {
+      const p = policies.find((x) => x.polNo === polNo);
+      if (!p) return;
+      const list = ['ACTIVE', 'RENEWAL', 'CLAIM'];
+      p.status = list[(list.indexOf(p.status) + 1) % list.length];
+      persistData();
+      renderOwnerPortal();
+    }
+
+    function renderOwnerPolicies() {
+      document.getElementById('owner-policies-body').innerHTML = policies.map((p) => `
+        <tr>
+          <td class="py-3 px-3 text-accentBright font-medium tabular-num">${p.polNo}</td>
+          <td class="py-3 px-3 text-ink">${p.holder} <span class="text-xs text-muted tabular-num">(${p.vehicle})</span></td>
+          <td class="py-3 px-3 text-ink tabular-num">${inr(p.premium)}</td>
+          <td class="py-3 px-3 text-xs font-medium text-ink">${p.status}</td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="cyclePolicy('${p.polNo}')" class="px-3 py-1 rounded-lg bg-surfaceElev hover:bg-accent border border-line text-xs text-ink hover:text-white transition">Toggle</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Billing
+    function initOwnerBilling() {
+      const sel = document.getElementById('inv-job-pick');
+      sel.innerHTML = `<option value="">Custom Bill</option>` +
+        jobs.map((j) => `<option value="${j.id}">${j.id} — ${j.customer} (${j.reg})</option>`).join('');
+
+      const list = document.getElementById('inv-items-list');
+      if (list.children.length === 0) addInvItemRow('Service Charge', 2500);
+      calcBill();
+      renderBillsTable();
+    }
+
+    function billFromJob(id) {
+      switchOwnerSubpage('billing');
+      document.getElementById('inv-job-pick').value = id;
+      fillBillFromJob();
+    }
+
+    function fillBillFromJob() {
+      const id = document.getElementById('inv-job-pick').value;
+      const j = jobs.find((x) => x.id === id);
+      const list = document.getElementById('inv-items-list');
+      list.innerHTML = '';
+      if (j) {
+        document.getElementById('inv-cust').value = j.customer;
+        document.getElementById('inv-veh').value = `${j.car} (${j.reg})`;
+        addInvItemRow(j.service, Math.round(j.amount / 1.18));
+      } else {
+        document.getElementById('inv-cust').value = '';
+        document.getElementById('inv-veh').value = '';
+        addInvItemRow('Service Charge', 1500);
+      }
+      calcBill();
+    }
+
+    function addInvItemRow(desc = '', amt = 0) {
+      const div = document.createElement('div');
+      div.className = 'flex gap-2 inv-row';
+      div.innerHTML = `
+        <input type="text" value="${desc}" placeholder="Item" class="inv-d flex-1 px-3 py-2 rounded-lg bg-canvas border border-line text-xs text-ink" />
+        <input type="number" value="${amt}" oninput="calcBill()" placeholder="₹" class="inv-a w-24 px-3 py-2 rounded-lg bg-canvas border border-line text-xs text-ink text-right tabular-num" />
+        <button type="button" onclick="this.parentElement.remove(); calcBill();" class="px-2 text-muted hover:text-rose-400">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      `;
+      document.getElementById('inv-items-list').appendChild(div);
+      calcBill();
+    }
+
+    function calcBill() {
+      let sub = 0;
+      document.querySelectorAll('.inv-a').forEach((el) => { sub += parseFloat(el.value) || 0; });
+      const gst = Math.round(sub * 0.18);
+      const tot = sub + gst;
+      document.getElementById('inv-sub-val').textContent = inr(sub);
+      document.getElementById('inv-gst-val').textContent = inr(gst);
+      document.getElementById('inv-tot-val').textContent = inr(tot);
+    }
+
+    function issueCustomerBill() {
+      const items = [];
+      let sub = 0;
+      document.querySelectorAll('.inv-row').forEach((r) => {
+        const desc = r.querySelector('.inv-d').value.trim() || 'Service';
+        const amt = parseFloat(r.querySelector('.inv-a').value) || 0;
+        if (amt > 0) { items.push({ desc, amt }); sub += amt; }
+      });
+      if (!items.length) return;
+
+      const gst = Math.round(sub * 0.18);
+      const total = sub + gst;
+      const billNo = `BILL-${Math.floor(202 + Math.random() * 790)}`;
+      const rec = {
+        billNo,
+        customer: document.getElementById('inv-cust').value.trim() || 'Customer',
+        vehicle: document.getElementById('inv-veh').value.trim() || '-',
+        items,
+        sub,
+        gst,
+        total
+      };
+      bills.unshift(rec);
+      persistData();
+      renderOwnerPortal();
+      openBillPreview(billNo);
+    }
+
+    function renderBillsTable() {
+      document.getElementById('owner-bills-body').innerHTML = bills.map((b) => `
+        <tr>
+          <td class="py-3 px-3 text-accentBright font-medium tabular-num">${b.billNo}</td>
+          <td class="py-3 px-3 text-ink">${b.customer} <span class="text-xs text-muted">${b.vehicle}</span></td>
+          <td class="py-3 px-3 text-ink font-medium tabular-num">${inr(b.total)}</td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="openBillPreview('${b.billNo}')" class="px-3 py-1 rounded-lg bg-surfaceElev hover:bg-accent border border-line text-xs text-ink hover:text-white transition">Print</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openBillPreview(billNo) {
+      const b = bills.find((x) => x.billNo === billNo);
+      if (!b) return;
+      document.getElementById('invoice-print-box').innerHTML = `
+        <div class="flex justify-between border-b border-slate-200 pb-4 mb-4">
+          <div>
+            <h3 class="text-lg font-bold">REALS MOTORS CARZ</h3>
+            <p class="text-xs text-slate-500">${b.customer} • ${b.vehicle}</p>
+          </div>
+          <div class="text-right font-bold text-sm tabular-num">${b.billNo}</div>
+        </div>
+        <div class="space-y-2 text-sm mb-4">
+          ${b.items.map((it) => `<div class="flex justify-between"><span>${it.desc}</span><span class="tabular-num">${inr(it.amt)}</span></div>`).join('')}
+        </div>
+        <div class="border-t border-slate-200 pt-3 text-xs space-y-1 tabular-num">
+          <div class="flex justify-between"><span>Subtotal</span><span>${inr(b.sub)}</span></div>
+          <div class="flex justify-between"><span>GST (18%)</span><span>${inr(b.gst)}</span></div>
+          <div class="flex justify-between text-base font-bold pt-1"><span>Total</span><span>${inr(b.total)}</span></div>
+        </div>
+      `;
+      document.getElementById('bill-modal').classList.remove('hidden');
+    }
+
+    function closeBillModal() {
+      document.getElementById('bill-modal').classList.add('hidden');
+    }
+
+    // Labour & Time In / Out
+    function toggleNewStaffRow() {
+      document.getElementById('new-staff-row').classList.toggle('hidden');
+    }
+
+    function nowClock() {
+      return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+
+    function addStaffMember(e) {
+      e.preventDefault();
+      staff.push({
+        id: `ST-0${staff.length + 1}`,
+        name: document.getElementById('ns-name').value.trim(),
+        role: document.getElementById('ns-role').value.trim(),
+        timeIn: nowClock(),
+        timeOut: '--:--',
+        active: true,
+        wage: parseInt(document.getElementById('ns-wage').value, 10) || 1200
+      });
+      persistData();
+      e.target.reset();
+      toggleNewStaffRow();
+      renderOwnerPortal();
+      toast('Clocked in.');
+    }
+
+    function punchStaff(id) {
+      const s = staff.find((x) => x.id === id);
+      if (!s) return;
+      if (s.active) {
+        s.active = false;
+        s.timeOut = nowClock();
+        toast(`${s.name} Time Out`);
+      } else {
+        s.active = true;
+        s.timeIn = nowClock();
+        s.timeOut = '--:--';
+        toast(`${s.name} Time In`);
+      }
+      persistData();
+      renderOwnerPortal();
+    }
+
+    function renderOwnerStaff() {
+      document.getElementById('owner-staff-body').innerHTML = staff.map((s) => `
+        <tr>
+          <td class="py-3 px-3 font-medium text-ink">${s.name}</td>
+          <td class="py-3 px-3 text-muted">${s.role}</td>
+          <td class="py-3 px-3 text-emerald-400 tabular-num">${s.timeIn}</td>
+          <td class="py-3 px-3 text-muted tabular-num">${s.timeOut}</td>
+          <td class="py-3 px-3 text-ink tabular-num">${inr(s.wage)}</td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="punchStaff('${s.id}')" class="px-3 py-1 rounded-lg text-xs font-medium ${s.active ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-emerald-600 text-white'}">
+              ${s.active ? 'Time Out' : 'Time In'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-surfaceElev border border-line text-xs text-ink shadow-xl transition';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    }
+  </script>
+</body>
+</html>
